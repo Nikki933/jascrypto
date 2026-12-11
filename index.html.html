@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>JasCrypto — Live Prices &amp; Read-Only Wallet</title>
+<style>
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --surface2:#f4f6fa; --ink:#101828; --muted:#5b6b82;
+  --line:#dde4ee; --brand:#0b3b8f; --brand-ink:#ffffff; --accent:#0e9f6e; --accent-soft:#e2f5ec;
+  --danger:#d92d20; --danger-soft:#fdecea; --warn:#b54708; --warn-soft:#fff3e0;
+  --chip:#e8eef8; --shadow:0 10px 30px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0a0f1c;--surface:#121a2c;--surface2:#182238;--ink:#eef2fa;--muted:#9fb0c9;
+  --line:#24314d;--brand:#2f6bff;--accent:#2fce8f;--accent-soft:#123527;--danger:#ff7a6e;
+  --danger-soft:#3a1d1a;--warn:#ffb25e;--warn-soft:#38270f;--chip:#1c2a47;--shadow:0 10px 30px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.55}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px}
+.brandrow{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:13px;background:var(--brand);color:#fff;display:grid;place-items:center;
+  font-weight:800;font-size:22px;flex:none}
+.brandrow h1{font-size:24px;margin:0;letter-spacing:-.02em}
+.brandrow p{margin:1px 0 0;color:var(--muted);font-size:13px}
+.accountbadge{margin-left:auto;background:var(--warn-soft);color:var(--warn);font-weight:700;font-size:12.5px;
+  padding:8px 11px;border-radius:999px;text-align:center;line-height:1.25;flex:none}
+.accountbadge.connected{background:var(--accent-soft);color:var(--accent)}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);min-width:0}
+.stat .label{color:var(--muted);font-size:12.5px;font-weight:600}
+.stat .value{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .sub{font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums}
+.pos{color:var(--accent)} .neg{color:var(--danger)} .muted{color:var(--muted)}
+.notice{background:var(--warn-soft);color:var(--warn);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;margin:0 0 14px}
+.safety{background:var(--danger-soft);color:var(--danger);border-radius:14px;padding:13px 15px;font-size:15px;line-height:1.5;margin:0 0 14px}
+.view{display:none}.view.active{display:block}
+.grid{display:grid;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+.card h3{margin:18px 0 6px;font-size:16px}
+.card p{line-height:1.55}
+.statusrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.dot.stale{background:var(--warn)}
+#priceStatus{font-size:13.5px;color:var(--muted);flex:1;min-width:180px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--brand);color:var(--brand-ink)}
+.btn.secondary{background:var(--chip);color:var(--ink)}
+.btn.dangerbtn{background:var(--danger-soft);color:var(--danger)}
+.btn.big{width:100%;padding:15px;font-size:17px;border-radius:14px}
+.btn:active{transform:scale(.98)}
+.btn:disabled:active{transform:none}
+.search,.addrinput,select.select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--surface2);font-size:16px}
+.addrinput{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px}
+label.field{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+.chips{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;font-weight:700}
+.chip[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.netchip{background:var(--chip);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:650}
+.coin{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;
+  background:none;border:0;border-bottom:1px solid var(--line);padding:13px 2px;min-height:72px}
+.coin:last-child{border-bottom:0}
+.coin.selected{background:var(--surface2);border-radius:14px}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+.coin .name{font-weight:750;font-size:16px}
+.coin .meta{color:var(--muted);font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums}
+.coin .right{text-align:right}
+.coin .price{font-weight:800;font-variant-numeric:tabular-nums}
+.coin .chg{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.coinrow{display:grid;grid-template-columns:1fr 44px;align-items:center}
+.star{background:none;border:0;font-size:23px;color:var(--muted);width:44px;height:44px;padding:0}
+.star.on{color:#f5a623}
+.spark{display:block;margin-top:4px}
+.empty{padding:26px 10px;text-align:center;color:var(--muted);line-height:1.5}
+.detailhead{display:flex;align-items:center;gap:12px}
+.bigprice{font-size:32px;font-weight:850;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.detailstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.detailstats div{background:var(--surface2);border-radius:12px;padding:10px;min-width:0}
+.detailstats .k{font-size:11.5px;color:var(--muted);font-weight:650}
+.detailstats .v{font-weight:750;margin-top:2px;font-size:14.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface2);border-radius:13px;padding:4px;gap:4px;margin:14px 0 12px}
+.seg button{border:0;background:none;border-radius:10px;font-weight:800;padding:11px}
+.msg{margin:12px 0 0;font-size:14.5px;line-height:1.5;min-height:22px}
+.msg.ok{color:var(--accent);font-weight:700}
+.msg.err{color:var(--danger);font-weight:700}
+.allocbar{display:flex;height:18px;border-radius:9px;overflow:hidden;background:var(--surface2);margin:12px 0}
+.allocbar div{min-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13.5px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:11px;height:11px;border-radius:3px;display:inline-block}
+.holding{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.holding:last-child{border-bottom:0}
+.holding .meta{color:var(--muted);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+.holding .right{text-align:right;font-variant-numeric:tabular-nums}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted);flex:none}
+.kv .v{font-weight:700;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.netrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.netrow:last-child{border-bottom:0}
+.netrow .meta{color:var(--muted);font-size:13px;margin-top:2px}
+.netrow .amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:750;flex:none}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btnrow .btn{flex:1;min-width:150px}
+ol.steps{padding-left:22px;line-height:1.65}
+ol.steps li{margin:9px 0}
+ul.plain{padding-left:20px;line-height:1.65}
+ul.plain li{margin:7px 0}
+code{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
+footer{color:var(--muted);font-size:13px;line-height:1.6;padding:22px 4px 8px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;
+  padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--surface);border-top:1px solid var(--line)}
+nav.tabs .inner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+nav.tabs button{border:0;background:none;border-radius:12px;padding:8px 2px;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.3}
+nav.tabs button .ic{display:block;font-size:19px}
+nav.tabs button[aria-current="page"]{background:var(--chip);color:var(--ink)}
+@media(min-width:860px){
+  .summary{grid-template-columns:repeat(4,1fr)}
+  .grid.market{grid-template-columns:1.25fr .95fr;align-items:start}
+  .grid.two{grid-template-columns:1fr 1fr;align-items:start}
+  .detailcard{position:sticky;top:92px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brandrow">
+  <div class="logo" aria-hidden="true">J</div>
+  <div><h1>JasCrypto</h1><p>Live prices · your wallet, read-only</p></div>
+  <div class="accountbadge" id="accountBadge">NO WALLET<br>CONNECTED</div>
+</div></div></header>
+
+<main class="wrap">
+  <section class="summary" aria-label="Wallet summary">
+    <div class="stat"><div class="label">Portfolio value</div><div class="value" id="sumValue">$0.00</div><div class="sub muted" id="sumValueSub">No wallet connected</div></div>
+    <div class="stat"><div class="label">Wallet</div><div class="value" id="sumWallet">—</div><div class="sub muted" id="sumWalletSub">Connect a public address</div></div>
+    <div class="stat"><div class="label">Holdings</div><div class="value" id="sumHeld">0</div><div class="sub muted" id="sumHeldSub">Native coins on checked networks</div></div>
+    <div class="stat"><div class="label">Trading</div><div class="value">Unavailable</div><div class="sub muted">Wallet signing is the next stage</div></div>
+  </section>
+
+  <p class="notice" id="topNotice"><strong>No wallet connected yet.</strong> Connect your own wallet by its public address to see your real balances here. This connection is read-only — JasCrypto cannot move your funds.</p>
+
+  <!-- MARKET -->
+  <section class="view active" id="view-market">
+    <div class="grid market">
+      <div class="card">
+        <h2>Market</h2>
+        <div class="statusrow">
+          <span class="dot stale" id="statusDot"></span>
+          <span id="priceStatus">Loading live prices from CoinGecko…</span>
+          <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
+        </div>
+        <input class="search" id="search" type="search" placeholder="Search coins — try BTC, Solana, LINK…" aria-label="Search coins">
+        <div class="chips">
+          <button class="chip" id="chipAll" type="button" aria-pressed="true">All coins</button>
+          <button class="chip" id="chipWatch" type="button" aria-pressed="false">★ Watchlist</button>
+        </div>
+        <div id="coinList"></div>
+        <p class="muted" style="font-size:13px">Tap a coin to see its 7-day chart. Tap ☆ to add it to your watchlist. Prices are public market data from CoinGecko and can move fast — they are not a recommendation to buy or sell.</p>
+      </div>
+
+      <div class="card detailcard" id="detailCard">
+        <div class="detailhead">
+          <div class="avatar" id="dAvatar">₿</div>
+          <div><h2 id="dName" style="margin:0">Bitcoin</h2><div class="muted" id="dSymbol">BTC · USD</div></div>
+        </div>
+        <div class="bigprice" id="dPrice" style="margin-top:10px">—</div>
+        <div id="dChange" style="font-weight:750">—</div>
+        <div id="dChart" style="margin-top:10px"></div>
+        <div class="detailstats">
+          <div><div class="k">7-DAY CHANGE</div><div class="v" id="d7d">—</div></div>
+          <div><div class="k">7-DAY HIGH</div><div class="v" id="dHigh">—</div></div>
+          <div><div class="k">MARKET CAP</div><div class="v" id="dMcap">—</div></div>
+        </div>
+
+        <h3>Trade</h3>
+        <div class="seg" role="group" aria-label="Buy or sell (unavailable)">
+          <button type="button" disabled>Buy</button>
+          <button type="button" disabled>Sell</button>
+        </div>
+        <button class="btn big" id="connectTradeBtn" type="button">Connect wallet to get started</button>
+        <p class="muted" id="tradeNote" style="font-size:14px">Buying and selling are not switched on yet. First connect your wallet read-only to see real balances; trading comes in the next stage, where every trade is approved and signed inside your own wallet app. See the Guide tab.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PORTFOLIO -->
+  <section class="view" id="view-portfolio">
+    <div class="grid two">
+      <div class="card">
+        <h2>Portfolio</h2>
+        <p class="muted" style="margin-top:2px" id="portfolioStatus">No wallet connected. Connect your public address in the Wallet tab and your real native-coin balances will appear here, valued at live prices.</p>
+        <h3>Allocation</h3>
+        <div class="allocbar" id="allocBar"></div>
+        <div class="legend" id="allocLegend"></div>
+        <h3>Holdings</h3>
+        <div id="holdings"></div>
+        <p class="muted" style="font-size:13px">Native coins only for now (ETH, BNB, POL, BTC, SOL). Tokens such as USDC held in the same wallet are not included yet — that needs a token indexer, covered in the Guide.</p>
+      </div>
+      <div class="card">
+        <h2>Wallet connection</h2>
+        <div id="walletInfo"></div>
+        <div class="btnrow">
+          <button class="btn secondary" type="button" data-action="refresh-balances">Refresh balances</button>
+          <button class="btn dangerbtn" type="button" data-action="disconnect">Disconnect</button>
+        </div>
+        <h3>Activity</h3>
+        <p class="muted">JasCrypto has not executed any trades — trading is not switched on yet. Your wallet's on-chain history stays in your wallet app and on block explorers until a history indexer is added.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- WALLET -->
+  <section class="view" id="view-wallet">
+    <div class="grid two">
+      <div class="card">
+        <h2>Connect your wallet</h2>
+        <p class="muted" style="margin-top:2px">Paste your wallet's <strong>public address</strong>. JasCrypto reads its real balances from public blockchains and values them at live prices.</p>
+        <p class="safety"><strong>Never enter your seed phrase, private key, or password</strong> — here or anywhere else. Anyone who asks for them is trying to steal your crypto. A public address is safe to share, and this read-only connection <strong>cannot move your funds</strong>.</p>
+        <label class="field" for="walletAddress">Public wallet address</label>
+        <input class="addrinput" id="walletAddress" type="text" placeholder="0x…  or  bc1…  or  Solana address"
+          autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <label class="field" for="walletType">Address type</label>
+        <select class="select" id="walletType">
+          <option value="auto">Auto-detect (recommended)</option>
+          <option value="evm">Ethereum / EVM (0x…)</option>
+          <option value="btc">Bitcoin (bc1… / 1… / 3…)</option>
+          <option value="sol">Solana</option>
+        </select>
+        <p class="muted" id="detectHint" style="font-size:14px">In your wallet app, tap Receive or Copy address, then paste it here.</p>
+        <button class="btn big" id="connectBtn" type="button">Connect read-only</button>
+        <p class="msg" id="connectMsg" role="status"></p>
+        <h3>Networks checked</h3>
+        <div class="chips">
+          <span class="netchip">Ethereum · ETH</span><span class="netchip">Base · ETH</span>
+          <span class="netchip">Arbitrum · ETH</span><span class="netchip">Polygon · POL</span>
+          <span class="netchip">BNB Chain · BNB</span><span class="netchip">Bitcoin · BTC</span>
+          <span class="netchip">Solana · SOL</span>
+        </div>
+        <p class="muted" style="font-size:13px">An EVM address is checked on all five EVM networks at once. Only your public address is saved on this device (in your browser) so it reconnects when you reopen JasCrypto — disconnect any time to remove it.</p>
+      </div>
+
+      <div class="card">
+        <h2>Your connection</h2>
+        <div id="connectionPanel"></div>
+        <h3>What this can and can't do</h3>
+        <ul class="plain">
+          <li><strong>Can:</strong> show real native-coin balances and their live value, per network.</li>
+          <li><strong>Can't:</strong> move, send, buy, or sell anything. There is no signing and no key access.</li>
+          <li><strong>Not yet:</strong> tokens (USDC, etc.), NFTs, and transaction history — those need an indexer service.</li>
+          <li><strong>Next stage:</strong> trading approved and signed inside your own wallet app (WalletConnect). The Guide walks through it.</li>
+        </ul>
+        <p class="muted" style="font-size:13.5px">Balance sources: public JSON-RPC endpoints for EVM networks and Solana, and mempool.space for Bitcoin. If a network can't be reached, JasCrypto says so instead of guessing a number.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="view" id="view-guide">
+    <div class="grid two">
+      <div class="card">
+        <h2>Connect your wallet, step by step</h2>
+        <ol class="steps">
+          <li>Open your wallet app on your iPhone (for example MetaMask, Trust Wallet, Coinbase Wallet, Rainbow — or Phantom for Solana).</li>
+          <li>Tap <strong>Receive</strong>, or tap your address at the top, and choose <strong>Copy address</strong>. That copies your public address — the one starting <code>0x</code>, <code>bc1</code>, or a Solana address.</li>
+          <li>Come back to JasCrypto, open the <strong>Wallet</strong> tab, and paste the address.</li>
+          <li>Check the shortened address JasCrypto shows matches the first and last characters in your wallet app.</li>
+          <li>Tap <strong>Connect read-only</strong>. Your real balances load per network, valued at live CoinGecko prices.</li>
+          <li>Use <strong>Refresh balances</strong> after you receive crypto, and <strong>Disconnect</strong> to remove the saved address from this device.</li>
+        </ol>
+        <h3>Safety rules that never change</h3>
+        <ul class="plain">
+          <li>Your <strong>seed phrase</strong> (12/24 words) and <strong>private key</strong> never leave your wallet app. No legit app, website, or person will ever ask for them.</li>
+          <li>A public address can only be used to <em>look</em> — receiving and viewing. It cannot spend.</li>
+          <li>Double-check the address before receiving real crypto; blockchain transfers cannot be reversed.</li>
+          <li>Keep your wallet app updated and your phone locked; your wallet is your bank.</li>
+        </ul>
+        <h3>How the balance check works</h3>
+        <p class="muted">For an EVM address, JasCrypto asks public nodes on Ethereum, Base, Arbitrum, Polygon and BNB Chain for the native balance (<code>eth_getBalance</code>). Bitcoin balances come from mempool.space, Solana from a public Solana node (<code>getBalance</code>). Prices come from CoinGecko. No account, no keys, no server of your own needed for this stage.</p>
+      </div>
+      <div class="card">
+        <h2>The next stage: real trading</h2>
+        <p class="muted" style="margin-top:2px">Trading means JasCrypto prepares a swap and <strong>your wallet app signs it</strong>. JasCrypto never holds your keys. Build it in this order:</p>
+        <ol class="steps">
+          <li><strong>WalletConnect:</strong> register a project (free) to get a project ID, then add the WalletConnect / Web3Modal code so JasCrypto can open your wallet app on iPhone for approval.</li>
+          <li><strong>Connect session:</strong> replace the pasted address with a WalletConnect session — same read-only balances, but now the wallet can be asked to sign.</li>
+          <li><strong>Swap quotes:</strong> get quotes from a DEX aggregator API (for example 0x or 1inch) — amount, route, fees, slippage and price impact shown before you confirm.</li>
+          <li><strong>Sign in your wallet:</strong> JasCrypto sends the transaction request; you review and approve it inside your wallet app. Gas is paid from your wallet.</li>
+          <li><strong>Confirm on-chain:</strong> wait for the transaction receipt, then refresh balances. Handle rejections, failed transactions and stuck nonces clearly.</li>
+          <li><strong>Test first:</strong> use a testnet (such as Base Sepolia) and then tiny real amounts before trusting it with more.</li>
+          <li><strong>Tokens &amp; history:</strong> add an indexer API to show ERC-20 tokens, NFTs and past transactions alongside native balances.</li>
+        </ol>
+        <h3>If other people will use JasCrypto</h3>
+        <ul class="plain">
+          <li>Self-custody keeps users in control of their own keys — but get legal advice for your country before offering trading features to the public.</li>
+          <li>An exchange route instead would need a licensed exchange/broker, a secure backend server, API keys stored server-side only (never in this front-end code), and KYC/AML checks.</li>
+          <li>Never add a field asking users for a seed phrase, private key, or exchange password. That is how wallets get drained.</li>
+        </ul>
+        <h3>Publish updates from your iPhone</h3>
+        <ol class="steps">
+          <li>Save this page as one file named <code>index.html</code> — design, code and charts are all inside it.</li>
+          <li>On github.com in Safari, open your <code>jascrypto</code> repository and upload or replace <code>index.html</code>.</li>
+          <li>GitHub Pages (Settings → Pages, main branch) serves it free; open the link and use Share → Add to Home Screen.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Risk disclosure: cryptocurrency is volatile and can lose value rapidly, including to zero. JasCrypto is a read-only viewer for your own wallet and live market prices; it does not hold, move, or invest your assets, and nothing here is financial advice or a promise of returns. Market data: CoinGecko. Balances: public blockchain nodes and mempool.space. Always verify addresses and amounts in your wallet app before approving any transaction.
+  </footer>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <div class="inner">
+    <button type="button" data-view="market" aria-current="page"><span class="ic">◈</span>Market</button>
+    <button type="button" data-view="portfolio"><span class="ic">▦</span>Portfolio</button>
+    <button type="button" data-view="wallet"><span class="ic">⬢</span>Wallet</button>
+    <button type="button" data-view="guide"><span class="ic">☰</span>Guide</button>
+  </div>
+</nav>
+
+<script>
+"use strict";
+var SNAPSHOT_AT = "Dec 11, 2026, 5:16 PM EST";
+var SNAPSHOT = [{"id": "bitcoin", "symbol": "BTC", "name": "Bitcoin", "price": 46586, "change24h": -1.66, "marketCap": 937489610812, "spark": [48011.26784, 44089.953115, 44333.700065, 42218.46843, 43612.396521, 44121.406176, 44568.965926, 46396.768402, 46496.95115, 47166.222098, 48092.394051, 47607.266034, 47670.432868, 47005.345052, 47513.007193, 46392.849376, 47412.948732, 47411.958412, 48145.721133, 50559.882671, 49985.449992, 48881.445258, 47761.036089, 47235.295839, 47345.432442, 46621.598855, 46816.717111, 46700.960227]}, {"id": "ethereum", "symbol": "ETH", "name": "Ethereum", "price": 1439.51, "change24h": -1.45, "marketCap": 176042452896, "spark": [1500.372916, 1388.243629, 1390.536703, 1286.499242, 1337.894658, 1391.307736, 1406.77438, 1435.26473, 1439.626379, 1467.641161, 1503.270303, 1472.914381, 1450.757065, 1437.359226, 1443.095947, 1412.466345, 1432.475311, 1421.470299, 1435.391888, 1526.632272, 1502.824191, 1480.661664, 1460.516486, 1456.883388, 1460.009711, 1448.60597, 1452.993742, 1440.053699]}, {"id": "binancecoin", "symbol": "BNB", "name": "BNB", "price": 441.68, "change24h": -0.34, "marketCap": 58085348823, "spark": [472.429887, 428.972508, 439.65681, 413.012425, 427.835993, 438.615422, 442.66625, 456.304998, 460.616342, 459.992814, 463.653038, 453.529762, 451.088898, 448.363946, 449.029835, 437.584382, 447.908957, 444.49916, 447.65728, 464.598295, 454.411143, 451.588287, 443.754182, 441.774891, 443.170688, 440.46513, 442.461172, 441.037131]}, {"id": "ripple", "symbol": "XRP", "name": "XRP", "price": 0.771704, "change24h": -2.12, "marketCap": 49193509703, "spark": [0.769387, 0.719037, 0.750434, 0.709589, 0.741498, 0.742803, 0.746694, 0.77787, 0.772803, 0.776599, 0.810637, 0.797684, 0.790168, 0.787463, 0.792361, 0.784313, 0.791374, 0.78711, 0.796397, 0.824984, 0.815165, 0.810673, 0.799605, 0.796971, 0.788752, 0.779919, 0.781695, 0.770765]}, {"id": "solana", "symbol": "SOL", "name": "Solana", "price": 56.9, "change24h": -3.31, "marketCap": 33807172101, "spark": [60.625525, 56.215874, 56.819342, 54.095562, 57.170636, 59.153961, 59.384313, 61.69481, 61.527147, 61.403188, 62.795275, 61.374736, 59.320582, 59.283989, 60.029488, 58.759031, 59.860836, 59.524068, 60.217063, 62.807561, 61.955192, 60.798395, 59.640318, 59.047852, 58.80326, 57.951909, 57.272078, 56.859015]}, {"id": "dogecoin", "symbol": "DOGE", "name": "Dogecoin", "price": 0.04698747, "change24h": -1.23, "marketCap": 7382565723, "spark": [0.052584, 0.045294, 0.045476, 0.0422, 0.044864, 0.045339, 0.046463, 0.049024, 0.049055, 0.049319, 0.05038, 0.049568, 0.049075, 0.048267, 0.049005, 0.047998, 0.048739, 0.048191, 0.048458, 0.050282, 0.049079, 0.048638, 0.048081, 0.047588, 0.04761, 0.047249, 0.047338, 0.046732]}, {"id": "chainlink", "symbol": "LINK", "name": "Chainlink", "price": 7.16, "change24h": -1.32, "marketCap": 5492034136, "spark": [8.030761, 7.389569, 7.493405, 6.959938, 7.34831, 7.434979, 7.390091, 7.621303, 7.552146, 7.614844, 7.703688, 7.539662, 7.487489, 7.418159, 7.475479, 7.313341, 7.318063, 7.174288, 7.256105, 7.607433, 7.445665, 7.439035, 7.333452, 7.264606, 7.251728, 7.103485, 7.091281, 7.057154]}, {"id": "cardano", "symbol": "ADA", "name": "Cardano", "price": 0.124636, "change24h": -0.61, "marketCap": 4686718802, "spark": [0.132726, 0.118968, 0.121679, 0.116393, 0.122011, 0.122168, 0.123278, 0.129125, 0.128497, 0.128894, 0.131787, 0.130355, 0.130618, 0.128546, 0.129748, 0.128436, 0.128742, 0.126892, 0.127914, 0.13199, 0.130182, 0.129593, 0.128864, 0.127608, 0.12572, 0.124518, 0.125227, 0.124594]}, {"id": "litecoin", "symbol": "LTC", "name": "Litecoin", "price": 38.76, "change24h": 7.19, "marketCap": 3020030866, "spark": [37.378855, 33.957466, 33.940379, 31.390633, 32.869927, 33.081351, 33.015404, 33.820421, 34.612389, 35.170536, 35.060899, 35.116886, 34.918234, 35.312457, 35.87519, 35.102271, 35.22823, 34.604497, 35.062069, 36.528055, 35.759574, 35.48317, 35.411327, 35.552517, 36.356122, 36.463369, 36.410505, 38.268221]}, {"id": "avalanche-2", "symbol": "AVAX", "name": "Avalanche", "price": 5.64, "change24h": 0.14, "marketCap": 2522347604, "spark": [5.842636, 5.357302, 5.449426, 5.142259, 5.370625, 5.472689, 5.493915, 5.704733, 5.671479, 5.729748, 5.782971, 5.67758, 5.643598, 5.60252, 5.759078, 5.642677, 5.701255, 5.637456, 5.669785, 5.900737, 5.754736, 5.731117, 5.69253, 5.627963, 5.641441, 5.616894, 5.601998, 5.645669]}, {"id": "polkadot", "symbol": "DOT", "name": "Polkadot", "price": 0.536208, "change24h": 0.38, "marketCap": 920270882, "spark": [0.564452, 0.506313, 0.503766, 0.477849, 0.510831, 0.511544, 0.515441, 0.530949, 0.522917, 0.518501, 0.522267, 0.52074, 0.532249, 0.531155, 0.540933, 0.525365, 0.529565, 0.517263, 0.517133, 0.537118, 0.534442, 0.539739, 0.540368, 0.537393, 0.535869, 0.535062, 0.535577, 0.555168]}, {"id": "polygon-ecosystem-token", "symbol": "POL", "name": "POL (ex-MATIC)", "price": 0.062258, "change24h": 1.7, "marketCap": 664003037, "spark": [0.065529, 0.06076, 0.05969, 0.057265, 0.059046, 0.059817, 0.060319, 0.062325, 0.062188, 0.062266, 0.06211, 0.060983, 0.061011, 0.06066, 0.061086, 0.060008, 0.061365, 0.06068, 0.060367, 0.062465, 0.062078, 0.062031, 0.062424, 0.061884, 0.061355, 0.060886, 0.061563, 0.06227]}];
+var COLORS={bitcoin:"#f7931a",ethereum:"#627eea",binancecoin:"#c9930a",solana:"#14b57f",ripple:"#5b6b82",
+  cardano:"#2f6bff",dogecoin:"#c2a633","avalanche-2":"#e84142",chainlink:"#2a5ada",polkadot:"#e6007a",
+  litecoin:"#345d9d","polygon-ecosystem-token":"#8247e5"};
+var IDS=SNAPSHOT.map(function(c){return c.id}).join(",");
+var coins=SNAPSHOT.slice();
+var selectedId="bitcoin", filter="all", query="";
+var WATCH_KEY="jascrypto_watchlist_v2", WALLET_KEY="jascrypto_wallet_v2";
+try{localStorage.removeItem("jascrypto_v1")}catch(e){}
+var watchlist=loadJSON(WATCH_KEY,[]);
+var wallet=null; /* {address,type,balances:[{network,coinId,symbol,qty,status}],checkedAt,loading} */
+
+var EVM_NETWORKS=[
+  {network:"Ethereum",coinId:"ethereum",symbol:"ETH",rpcs:["https://ethereum-rpc.publicnode.com","https://eth.llamarpc.com"]},
+  {network:"Base",coinId:"ethereum",symbol:"ETH",rpcs:["https://mainnet.base.org","https://base-rpc.publicnode.com"]},
+  {network:"Arbitrum",coinId:"ethereum",symbol:"ETH",rpcs:["https://arb1.arbitrum.io/rpc","https://arbitrum-one-rpc.publicnode.com"]},
+  {network:"Polygon",coinId:"polygon-ecosystem-token",symbol:"POL",rpcs:["https://polygon-rpc.com","https://polygon-bor-rpc.publicnode.com"]},
+  {network:"BNB Chain",coinId:"binancecoin",symbol:"BNB",rpcs:["https://bsc-dataseed.binance.org","https://bsc-rpc.publicnode.com"]}
+];
+
+function loadJSON(key,fallback){
+  try{var raw=localStorage.getItem(key);if(raw)return JSON.parse(raw)}catch(e){}
+  return fallback;
+}
+function saveJSON(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function coinById(id){for(var i=0;i<coins.length;i++)if(coins[i].id===id)return coins[i];return null}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmtUSD(n){
+  if(!isFinite(n))return "—";
+  var abs=Math.abs(n),dec=abs===0||abs>=1?2:abs>=0.01?4:6;
+  return (n<0?"-$":"$")+abs.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+function fmtBig(n){
+  if(n>=1e12)return "$"+(n/1e12).toFixed(2)+"T";
+  if(n>=1e9)return "$"+(n/1e9).toFixed(1)+"B";
+  if(n>=1e6)return "$"+(n/1e6).toFixed(1)+"M";
+  return fmtUSD(n);
+}
+function fmtQty(n){
+  if(n===0)return "0";
+  if(n<0.000001)return n.toExponential(2);
+  return n.toLocaleString("en-US",{maximumFractionDigits:n<1?6:4});
+}
+function fmtPct(n){return (n>=0?"+":"")+n.toFixed(2)+"%"}
+function cls(n){return n>=0?"pos":"neg"}
+function shortAddr(a){return a.length>14?a.slice(0,6)+"…"+a.slice(-4):a}
+function typeLabel(t){return t==="evm"?"Ethereum / EVM":t==="btc"?"Bitcoin":"Solana"}
+
+function sparkSVG(data,w,h,stroke){
+  if(!data||data.length<2)return "";
+  var min=Math.min.apply(null,data),max=Math.max.apply(null,data),range=(max-min)||1;
+  var pts=data.map(function(v,i){
+    return (i/(data.length-1)*w).toFixed(1)+","+(h-3-((v-min)/range)*(h-6)).toFixed(1);
+  }).join(" ");
+  return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+
+    '<polyline points="'+pts+'" fill="none" stroke="'+stroke+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+function chartSVG(data){
+  var w=640,h=190,pad=8;
+  if(!data||data.length<2)return '<p class="muted">No 7-day chart data right now.</p>';
+  var min=Math.min.apply(null,data),max=Math.max.apply(null,data),range=(max-min)||1;
+  var pts=data.map(function(v,i){
+    return [pad+i/(data.length-1)*(w-2*pad), h-26-((v-min)/range)*(h-46)];
+  });
+  var line=pts.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ");
+  var up=data[data.length-1]>=data[0];
+  var col=up?"var(--accent)":"var(--danger)";
+  var area="M"+pts[0][0].toFixed(1)+","+(h-22)+" L"+pts.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" L")+
+           " L"+pts[pts.length-1][0].toFixed(1)+","+(h-22)+" Z";
+  return '<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:auto;display:block" role="img" aria-label="7 day price chart">'+
+    '<path d="'+area+'" fill="'+col+'" opacity="0.14"/>'+
+    '<polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<text x="'+pad+'" y="'+(h-4)+'" font-size="15" fill="var(--muted)">7 days ago</text>'+
+    '<text x="'+(w-pad)+'" y="'+(h-4)+'" font-size="15" fill="var(--muted)" text-anchor="end">Now</text></svg>';
+}
+
+/* ---------- Address detection ---------- */
+function detectType(addr){
+  if(/^0x[0-9a-fA-F]{40}$/.test(addr))return "evm";
+  if(/^(bc1[ac-hj-np-z02-9]{11,71}|BC1[AC-HJ-NP-Z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/.test(addr))return "btc";
+  if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr))return "sol";
+  return null;
+}
+function validateAddress(addr,chosen){
+  if(!addr)return {error:"Paste your public wallet address first."};
+  if(/\s/.test(addr))return {error:"That contains spaces. Never enter a seed phrase (a list of words) anywhere — paste only your single public address."};
+  var detected=detectType(addr);
+  var type=chosen==="auto"?detected:chosen;
+  if(!type)return {error:"That doesn't look like an EVM (0x…), Bitcoin (bc1…/1…/3…) or Solana address. Check you copied the public address from Receive in your wallet app."};
+  if(chosen!=="auto"&&detected!==chosen)
+    return {error:"That address doesn't match the "+typeLabel(chosen)+" format. Choose Auto-detect or check the address."};
+  return {type:type};
+}
+
+/* ---------- Balance fetching ---------- */
+function fetchWithTimeout(url,options,ms){
+  return new Promise(function(resolve,reject){
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=setTimeout(function(){if(ctrl)ctrl.abort();reject(new Error("Timed out"))},ms||12000);
+    var opts=options||{};
+    if(ctrl)opts.signal=ctrl.signal;
+    fetch(url,opts).then(function(r){clearTimeout(timer);resolve(r)},
+      function(e){clearTimeout(timer);reject(e)});
+  });
+}
+function rpcCall(url,method,params){
+  return fetchWithTimeout(url,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method:method,params:params})}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(j){
+    if(j.error)throw new Error(j.error.message||"RPC error");
+    return j.result;
+  });
+}
+function rpcWithFallback(urls,method,params){
+  var attempt=function(i){
+    return rpcCall(urls[i],method,params).catch(function(e){
+      if(i+1<urls.length)return attempt(i+1);
+      throw e;
+    });
+  };
+  return attempt(0);
+}
+function weiToEther(hex){
+  var wei=BigInt(hex);
+  var whole=wei/1000000000000000000n, rem=wei%1000000000000000000n;
+  return Number(whole)+Number(rem)/1e18;
+}
+function fetchEvmBalance(net,addr){
+  return rpcWithFallback(net.rpcs,"eth_getBalance",[addr,"latest"]).then(function(hex){
+    return {network:net.network,coinId:net.coinId,symbol:net.symbol,qty:weiToEther(hex),status:"ok"};
+  }).catch(function(){
+    return {network:net.network,coinId:net.coinId,symbol:net.symbol,qty:null,status:"error"};
+  });
+}
+function fetchBtcBalance(addr){
+  return fetchWithTimeout("https://mempool.space/api/address/"+encodeURIComponent(addr)).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(j){
+    var sats=(j.chain_stats.funded_txo_sum-j.chain_stats.spent_txo_sum);
+    return {network:"Bitcoin",coinId:"bitcoin",symbol:"BTC",qty:sats/1e8,status:"ok"};
+  }).catch(function(){
+    return {network:"Bitcoin",coinId:"bitcoin",symbol:"BTC",qty:null,status:"error"};
+  });
+}
+function fetchSolBalance(addr){
+  return rpcWithFallback(["https://solana-rpc.publicnode.com","https://api.mainnet-beta.solana.com"],
+    "getBalance",[addr]).then(function(res){
+    return {network:"Solana",coinId:"solana",symbol:"SOL",qty:res.value/1e9,status:"ok"};
+  }).catch(function(){
+    return {network:"Solana",coinId:"solana",symbol:"SOL",qty:null,status:"error"};
+  });
+}
+function fetchBalances(addr,type){
+  if(type==="evm")return Promise.all(EVM_NETWORKS.map(function(n){return fetchEvmBalance(n,addr)}));
+  if(type==="btc")return fetchBtcBalance(addr).then(function(b){return [b]});
+  return fetchSolBalance(addr).then(function(b){return [b]});
+}
+
+/* ---------- Portfolio maths ---------- */
+function holdingRows(){
+  if(!wallet||!wallet.balances)return [];
+  return wallet.balances.filter(function(b){return b.status==="ok"}).map(function(b){
+    var c=coinById(b.coinId);
+    return {network:b.network,coinId:b.coinId,symbol:b.symbol,qty:b.qty,
+      price:c?c.price:0,usd:c?b.qty*c.price:0};
+  });
+}
+function portfolioTotal(){
+  return holdingRows().reduce(function(s,r){return s+r.usd},0);
+}
+function failedNetworks(){
+  if(!wallet||!wallet.balances)return [];
+  return wallet.balances.filter(function(b){return b.status==="error"});
+}
+
+/* ---------- Rendering ---------- */
+function renderSummary(){
+  var badge=$("accountBadge");
+  if(!wallet){
+    badge.innerHTML="NO WALLET<br>CONNECTED";badge.className="accountbadge";
+    $("sumValue").textContent="$0.00";
+    $("sumValueSub").textContent="No wallet connected";
+    $("sumWallet").textContent="—";
+    $("sumWalletSub").textContent="Connect a public address";
+    $("sumHeld").textContent="0";
+    $("sumHeldSub").textContent="Native coins on checked networks";
+    $("topNotice").innerHTML="<strong>No wallet connected yet.</strong> Connect your own wallet by its public address to see your real balances here. This connection is read-only — JasCrypto cannot move your funds.";
+    $("connectTradeBtn").textContent="Connect wallet to get started";
+    return;
+  }
+  badge.innerHTML="READ-ONLY<br>WALLET";badge.className="accountbadge connected";
+  var rows=holdingRows().filter(function(r){return r.qty>0});
+  var failed=failedNetworks();
+  $("sumValue").textContent=wallet.loading?"…":fmtUSD(portfolioTotal());
+  $("sumValueSub").textContent=wallet.loading?"Loading real balances…":
+    (failed.length?"May be incomplete — "+failed.length+" network"+(failed.length===1?"":"s")+" couldn't load":"Native coins at live prices");
+  $("sumWallet").textContent=shortAddr(wallet.address);
+  $("sumWalletSub").textContent=typeLabel(wallet.type)+" · read-only";
+  $("sumHeld").textContent=rows.length;
+  $("sumHeldSub").textContent=rows.length?rows.map(function(r){return r.symbol+" · "+r.network}).join(", "):"No native balance found";
+  $("topNotice").innerHTML="<strong>Read-only wallet connected:</strong> "+esc(shortAddr(wallet.address))+
+    " ("+esc(typeLabel(wallet.type))+"). JasCrypto can view these balances but cannot move funds. Trading arrives with wallet signing — see the Guide.";
+  $("connectTradeBtn").textContent="Trading not available yet — see the Guide";
+}
+
+function renderMarket(){
+  var list=coins.filter(function(c){
+    if(filter==="watch"&&watchlist.indexOf(c.id)<0)return false;
+    if(query&&c.name.toLowerCase().indexOf(query)<0&&c.symbol.toLowerCase().indexOf(query)<0)return false;
+    return true;
+  });
+  if(!list.length){
+    $("coinList").innerHTML='<div class="empty">'+(filter==="watch"
+      ?"Your watchlist is empty.<br>Tap ☆ next to any coin to watch it here."
+      :"No coins match “"+esc(query)+"”.<br>Try BTC, ETH or Solana.")+"</div>";
+    return;
+  }
+  $("coinList").innerHTML=list.map(function(c){
+    var watched=watchlist.indexOf(c.id)>=0;
+    var up=c.change24h>=0;
+    return '<div class="coinrow"><button type="button" class="coin'+(c.id===selectedId?" selected":"")+'" data-select="'+esc(c.id)+'" aria-label="View '+esc(c.name)+'">'+
+      '<span class="avatar" style="background:'+(COLORS[c.id]||"#5b6b82")+'">'+esc(c.symbol.slice(0,4))+'</span>'+
+      '<span><span class="name">'+esc(c.name)+'</span> <span class="muted">'+esc(c.symbol)+'</span>'+
+      '<div class="meta">Market cap '+fmtBig(c.marketCap)+'</div>'+sparkSVG(c.spark,110,28,up?"var(--accent)":"var(--danger)")+'</span>'+
+      '<span class="right"><span class="price">'+fmtUSD(c.price)+'</span>'+
+      '<div class="chg '+cls(c.change24h)+'">'+(up?"▲ ":"▼ ")+fmtPct(c.change24h)+' <span class="muted" style="font-weight:600">24h</span></div></span>'+
+      '</button>'+
+      '<button type="button" class="star'+(watched?" on":"")+'" data-watch="'+esc(c.id)+'" aria-label="'+(watched?"Remove ":"Add ")+esc(c.name)+(watched?" from":" to")+' watchlist" aria-pressed="'+watched+'">'+(watched?"★":"☆")+'</button></div>';
+  }).join("");
+}
+
+function renderDetail(){
+  var c=coinById(selectedId)||coins[0];
+  $("dAvatar").textContent=c.symbol.slice(0,4);
+  $("dAvatar").style.background=COLORS[c.id]||"#5b6b82";
+  $("dName").textContent=c.name;
+  $("dSymbol").textContent=c.symbol+" · USD";
+  $("dPrice").textContent=fmtUSD(c.price);
+  var dc=$("dChange");
+  dc.textContent=(c.change24h>=0?"▲ ":"▼ ")+fmtPct(c.change24h)+" in the last 24 hours";
+  dc.className=cls(c.change24h);
+  $("dChart").innerHTML=chartSVG(c.spark);
+  if(c.spark&&c.spark.length>1){
+    var ch7=(c.spark[c.spark.length-1]/c.spark[0]-1)*100;
+    $("d7d").innerHTML='<span class="'+cls(ch7)+'">'+fmtPct(ch7)+"</span>";
+    $("dHigh").textContent=fmtUSD(Math.max.apply(null,c.spark));
+  }
+  $("dMcap").textContent=fmtBig(c.marketCap);
+}
+
+function networkRowsHTML(){
+  if(!wallet)return "";
+  if(wallet.loading)return '<div class="empty">Loading real balances from the blockchain…</div>';
+  return wallet.balances.map(function(b){
+    var c=coinById(b.coinId);
+    if(b.status==="error")
+      return '<div class="netrow"><span><strong>'+esc(b.network)+'</strong><div class="meta">Couldn\'t load — tap Refresh balances to retry</div></span><span class="amt neg">Unavailable</span></div>';
+    return '<div class="netrow"><span><strong>'+esc(b.network)+'</strong><div class="meta">'+fmtQty(b.qty)+" "+esc(b.symbol)+
+      (c?" @ "+fmtUSD(c.price):"")+'</div></span><span class="amt">'+(c?fmtUSD(b.qty*c.price):"—")+"</span></div>";
+  }).join("");
+}
+function walletInfoHTML(){
+  if(!wallet)
+    return '<div class="empty">No wallet connected.<br>Open the Wallet tab and paste your public address.</div>';
+  var when=wallet.checkedAt?new Date(wallet.checkedAt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit"}):"—";
+  return '<div class="kv"><span class="k">Address</span><span class="v">'+esc(shortAddr(wallet.address))+"</span></div>"+
+    '<div class="kv"><span class="k">Type</span><span class="v">'+esc(typeLabel(wallet.type))+"</span></div>"+
+    '<div class="kv"><span class="k">Access</span><span class="v">Read-only</span></div>'+
+    '<div class="kv"><span class="k">Balances checked</span><span class="v">'+(wallet.loading?"Loading…":esc(when))+"</span></div>"+
+    '<div class="kv"><span class="k">Portfolio value</span><span class="v">'+(wallet.loading?"…":fmtUSD(portfolioTotal()))+"</span></div>";
+}
+
+function renderPortfolio(){
+  var rows=holdingRows().filter(function(r){return r.qty>0}).sort(function(a,b){return b.usd-a.usd});
+  var total=portfolioTotal();
+  if(!wallet){
+    $("portfolioStatus").textContent="No wallet connected. Connect your public address in the Wallet tab and your real native-coin balances will appear here, valued at live prices.";
+    $("allocBar").innerHTML="";$("allocLegend").innerHTML="";
+    $("holdings").innerHTML='<div class="empty">No holdings to show.<br>Your portfolio starts at $0.00 until you connect your wallet.</div>';
+  }else if(wallet.loading){
+    $("portfolioStatus").textContent="Loading real balances for "+shortAddr(wallet.address)+"…";
+    $("allocBar").innerHTML="";$("allocLegend").innerHTML="";
+    $("holdings").innerHTML='<div class="empty">Checking the blockchain…</div>';
+  }else{
+    var failed=failedNetworks();
+    $("portfolioStatus").textContent="Real native-coin balances for "+shortAddr(wallet.address)+
+      " ("+typeLabel(wallet.type)+"), valued at live prices."+
+      (failed.length?" "+failed.map(function(f){return f.network}).join(", ")+" couldn't load, so the total may be incomplete.":"");
+    $("allocBar").innerHTML=rows.map(function(r){
+      return '<div style="background:'+(COLORS[r.coinId]||"#5b6b82")+';width:'+(total>0?r.usd/total*100:0)+'%"></div>';
+    }).join("");
+    $("allocLegend").innerHTML=rows.map(function(r){
+      return '<span><span class="swatch" style="background:'+(COLORS[r.coinId]||"#5b6b82")+'"></span>'+
+        esc(r.symbol+" · "+r.network)+" "+(total>0?(r.usd/total*100).toFixed(1):"0.0")+"%</span>";
+    }).join("");
+    $("holdings").innerHTML=rows.length?rows.map(function(r){
+      var c=coinById(r.coinId);
+      return '<div class="holding"><span class="avatar" style="background:'+(COLORS[r.coinId]||"#5b6b82")+'">'+esc(r.symbol.slice(0,4))+'</span>'+
+        '<span><strong>'+esc(c?c.name:r.symbol)+'</strong> <span class="muted">'+esc(r.symbol)+'</span>'+
+        '<div class="meta">'+fmtQty(r.qty)+" "+esc(r.symbol)+" on "+esc(r.network)+"<br>Price "+fmtUSD(r.price)+"</div></span>"+
+        '<span class="right"><strong>'+fmtUSD(r.usd)+"</strong></span></div>";
+    }).join(""):
+      '<div class="empty">This wallet holds no native coins on the networks checked.<br>Tokens such as USDC are not included yet.</div>';
+  }
+  $("walletInfo").innerHTML=walletInfoHTML();
+  $("connectionPanel").innerHTML=wallet
+    ? walletInfoHTML()+'<h3>Balances by network</h3>'+networkRowsHTML()+
+      '<div class="btnrow"><button class="btn secondary" type="button" data-action="refresh-balances">Refresh balances</button>'+
+      '<button class="btn dangerbtn" type="button" data-action="disconnect">Disconnect</button></div>'
+    : '<div class="empty">No wallet connected yet.<br>Paste your public address on the left to see real balances here.</div>';
+  document.querySelectorAll('[data-action="refresh-balances"],[data-action="disconnect"]').forEach(function(b){
+    b.disabled=!wallet||wallet.loading;
+  });
+}
+
+function renderAll(){renderSummary();renderMarket();renderDetail();renderPortfolio()}
+
+/* ---------- Connect / disconnect ---------- */
+function setConnectMsg(text,ok){
+  var m=$("connectMsg");m.textContent=text;m.className="msg "+(ok?"ok":"err");
+}
+function connectWallet(addr,type,fromSaved){
+  wallet={address:addr,type:type,balances:null,checkedAt:null,loading:true};
+  renderAll();
+  if(!fromSaved)setConnectMsg("Checking real balances for "+shortAddr(addr)+"…",true);
+  return fetchBalances(addr,type).then(function(balances){
+    if(!wallet||wallet.address!==addr)return;
+    var anyOk=balances.some(function(b){return b.status==="ok"});
+    if(!anyOk){
+      wallet=null;
+      try{localStorage.removeItem(WALLET_KEY)}catch(e){}
+      renderAll();
+      setConnectMsg("Couldn't reach the blockchain to check that address. Check your connection and tap Connect read-only to try again — no balance was guessed.",false);
+      return;
+    }
+    wallet.balances=balances;wallet.checkedAt=Date.now();wallet.loading=false;
+    saveJSON(WALLET_KEY,{address:addr,type:type});
+    renderAll();
+    var failed=failedNetworks();
+    setConnectMsg("Connected read-only: "+shortAddr(addr)+" · "+fmtUSD(portfolioTotal())+
+      (failed.length?". "+failed.map(function(f){return f.network}).join(", ")+" couldn't load — tap Refresh balances to retry.":"."),!failed.length);
+  });
+}
+function disconnectWallet(){
+  wallet=null;
+  try{localStorage.removeItem(WALLET_KEY)}catch(e){}
+  $("walletAddress").value="";
+  updateDetectHint();
+  renderAll();
+  setConnectMsg("Disconnected. The saved address was removed from this device.",true);
+}
+
+/* ---------- Prices ---------- */
+var fetching=false;
+function fetchPrices(){
+  if(fetching)return;fetching=true;
+  $("refreshBtn").textContent="Updating…";
+  var url="https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids="+IDS+
+          "&order=market_cap_desc&per_page=20&page=1&sparkline=true&price_change_percentage=24h";
+  fetchWithTimeout(url,{},15000).then(function(res){
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    return res.json();
+  }).then(function(data){
+    if(!Array.isArray(data)||!data.length)throw new Error("Empty response");
+    var allowed=IDS.split(",");
+    data=data.filter(function(c){return allowed.indexOf(c.id)>=0});
+    if(!data.length)throw new Error("No recognised coins in response");
+    coins=data.map(function(c){
+      var sp=(c.sparkline_in_7d&&c.sparkline_in_7d.price)||[];
+      var step=Math.max(1,Math.floor(sp.length/56));
+      return {id:c.id,symbol:(c.symbol||"").toUpperCase(),name:c.name,price:c.current_price,
+        change24h:c.price_change_percentage_24h||0,marketCap:c.market_cap||0,
+        spark:sp.filter(function(_,i){return i%step===0})};
+    });
+    var now=new Date();
+    $("statusDot").className="dot";
+    $("priceStatus").textContent="Live prices from CoinGecko · updated "+
+      now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit"});
+    renderAll();
+  }).catch(function(){
+    $("statusDot").className="dot stale";
+    $("priceStatus").textContent="Live feed unavailable right now — showing snapshot from "+SNAPSHOT_AT+". Tap Refresh to try again.";
+  }).then(function(){
+    fetching=false;$("refreshBtn").textContent="Refresh";
+  });
+}
+
+/* ---------- Events ---------- */
+function showView(name){
+  document.querySelectorAll("nav.tabs button").forEach(function(b){
+    if(b.getAttribute("data-view")===name)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".view").forEach(function(v){v.classList.remove("active")});
+  $("view-"+name).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("nav.tabs button").forEach(function(btn){
+  btn.addEventListener("click",function(){showView(btn.getAttribute("data-view"))});
+});
+$("connectTradeBtn").addEventListener("click",function(){showView(wallet?"guide":"wallet")});
+
+$("coinList").addEventListener("click",function(e){
+  var watch=e.target.closest("[data-watch]");
+  if(watch){
+    var id=watch.getAttribute("data-watch"),i=watchlist.indexOf(id);
+    if(i>=0)watchlist.splice(i,1);else watchlist.push(id);
+    saveJSON(WATCH_KEY,watchlist);renderMarket();return;
+  }
+  var sel=e.target.closest("[data-select]");
+  if(sel){
+    selectedId=sel.getAttribute("data-select");
+    renderMarket();renderDetail();
+    if(window.innerWidth<860)$("detailCard").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+});
+$("search").addEventListener("input",function(e){query=e.target.value.trim().toLowerCase();renderMarket()});
+$("chipAll").addEventListener("click",function(){filter="all";$("chipAll").setAttribute("aria-pressed","true");$("chipWatch").setAttribute("aria-pressed","false");renderMarket()});
+$("chipWatch").addEventListener("click",function(){filter="watch";$("chipWatch").setAttribute("aria-pressed","true");$("chipAll").setAttribute("aria-pressed","false");renderMarket()});
+$("refreshBtn").addEventListener("click",fetchPrices);
+
+function updateDetectHint(){
+  var addr=$("walletAddress").value.trim(),hint=$("detectHint");
+  if(!addr){hint.textContent="In your wallet app, tap Receive or Copy address, then paste it here.";return}
+  if(/\s/.test(addr)){hint.textContent="⚠ That looks like multiple words. Never enter a seed phrase — paste only your single public address.";return}
+  var t=detectType(addr);
+  hint.textContent=t?("Detected: "+typeLabel(t)+" address ("+shortAddr(addr)+"). Check the first and last characters match your wallet app.")
+    :"Not recognised yet — EVM addresses start 0x, Bitcoin bc1/1/3, Solana is base58 text.";
+}
+$("walletAddress").addEventListener("input",updateDetectHint);
+$("connectBtn").addEventListener("click",function(){
+  var addr=$("walletAddress").value.trim();
+  var v=validateAddress(addr,$("walletType").value);
+  if(v.error){setConnectMsg(v.error,false);return}
+  $("connectBtn").disabled=true;
+  connectWallet(addr,v.type,false).then(function(){$("connectBtn").disabled=false});
+});
+document.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-action]");
+  if(!btn||btn.disabled)return;
+  var action=btn.getAttribute("data-action");
+  if(action==="disconnect")disconnectWallet();
+  if(action==="refresh-balances"&&wallet){
+    fetchPrices();
+    connectWallet(wallet.address,wallet.type,false);
+  }
+});
+
+/* ---------- Start ---------- */
+renderAll();
+fetchPrices();
+setInterval(fetchPrices,90000);
+var saved=loadJSON(WALLET_KEY,null);
+if(saved&&saved.address&&saved.type&&!validateAddress(saved.address,saved.type).error){
+  $("walletAddress").value=saved.address;
+  updateDetectHint();
+  connectWallet(saved.address,saved.type,true);
+}
+</script>
+</body>
+</html>
